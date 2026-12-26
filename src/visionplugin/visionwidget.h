@@ -15,7 +15,7 @@
 
 #include "visioncore.h"
 
-class VisionOverlay;
+#include "visionoverlay.h"     // ✅ 替掉前置声明
 class QWidget;
 
 class VisionWidget : public QObject
