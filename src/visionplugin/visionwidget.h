@@ -42,8 +42,15 @@ public:
     bool enabled() const { return m_enabled; }
     void setEnabled(bool v);
 
-    QPointF aimPosition() const { return m_overlay ? m_overlay->aimPosition() : QPointF(0.5, 0.5); }
-    void    setAimPosition(QPointF p) { if (m_overlay) m_overlay->setAimPosition(p); }
+    QPointF VisionWidget::aimPosition() const
+{
+    return m_overlay ? m_overlay->aimPosition() : QPointF(0.5, 0.5);
+}
+
+void VisionWidget::setAimPosition(QPointF p)
+{
+    if (m_overlay) m_overlay->setAimPosition(p);
+}
 
     // --- 标定 ---
     Calibration &calibration() { return m_cal; }
