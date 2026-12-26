@@ -1,0 +1,107 @@
+name: Build CandleVision (Windows x64)
+
+on:
+  push:
+    branches: [ master, main ]
+  pull_request:
+  workflow_dispatch:          # 允许在网页上手动点"Run workflow"
+
+env:
+  BUILD_TYPE: Release
+
+jobs:
+  # ============ 第1步：纯算法自检（不需要Qt，秒级验证数学正确性） ============
+  selfcheck:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 编译并运行算法自检
+        shell: cmd
+        run: |
+          cl /EHsc /O2 /std:c++17 /I src tests\test_cal_math_noprobe.cpp /Fe:selftest.exe || exit /b 1
+          selftest.exe || exit /b 1
+
+  # ============ 第2步：Qt5 正式编译（Candle 11.11 就是 Qt5） ============
+  build-qt5:
+    needs: selfcheck
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装 Qt 5.15.2 + MSVC2019_64
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '5.15.2'
+          arch: 'win64_msvc2019_64'
+          cache: true
+
+      - name: 配置 MSVC x64 环境
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: CMake 配置
+        shell: cmd
+        run: cmake -S . -B build -A x64 -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="%Qt5_DIR%\..\.."
+
+      - name: CMake 编译
+        shell: cmd
+        run: cmake --build build --config Release --parallel
+
+      - name: 部署 Qt 运行库
+        shell: cmd
+        run: |
+          windeployqt --release --no-translations --no-system-d3d-compiler --no-opengl-sw build\Release\visionplugin_test.exe
+          echo --- 产物清单 ---
+          dir build\Release
+
+      - name: 冒烟测试（跑一遍测试程序）
+        shell: cmd
+        continue-on-error: true
+        run: build\Release\visionplugin_test.exe
+
+      - name: 打包上传
+        uses: actions/upload-artifact@v4
+        with:
+          name: CandleVision-Qt5-x64
+          path: |
+            build/Release/*.exe
+            build/Release/*.dll
+            build/Release/*.png
+          if-no-files-found: error
+
+  # ============ 第3步：Qt6 备用编译（防止你本地是 Qt6） ============
+  build-qt6:
+    needs: selfcheck
+    runs-on: windows-latest
+    continue-on-error: true      # Qt6 失败不影响 Qt5 产物
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装 Qt 6.5.3 + MSVC2019_64
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.5.3'
+          arch: 'win64_msvc2019_64'
+          cache: true
+
+      - name: 配置 MSVC x64 环境
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: CMake 配置与编译
+        shell: cmd
+        run: |
+          cmake -S . -B build6 -A x64 -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="%Qt6_DIR%\..\.."
+          cmake --build build6 --config Release --parallel
+
+      - name: 打包上传
+        uses: actions/upload-artifact@v4
+        with:
+          name: CandleVision-Qt6-x64
+          path: |
+            build6/Release/*.exe
+            build6/Release/*.dll
+          if-no-files-found: warn
