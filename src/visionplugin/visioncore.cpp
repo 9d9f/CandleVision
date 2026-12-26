@@ -239,7 +239,7 @@ QVector<CircleFeature> FeatureDetector::detectCircles(const QImage &img,
     // 半径范围内做累加器投票（步长 2 加速）
     const int rSteps = qMax(8, maxRadius - minRadius + 1);
     QVector<QVector<int>> acc(rSteps);
-    for (int i = 0; i < rSteps; ++i) acc[i].assign(W * H, 0);
+    for (int i = 0; i < rSteps; ++i) acc[i].fill(0, W * H);
 
     const int NDIR = 36;
     QVarLengthArray<double, 36> cs(NDIR), sn(NDIR);
