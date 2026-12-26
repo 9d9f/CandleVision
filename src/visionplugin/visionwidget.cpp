@@ -30,7 +30,6 @@ void VisionWidget::attach(QWidget *host)
         m_overlay = new VisionOverlay(m_host);
         connect(m_overlay, &VisionOverlay::aimPositionChanged, this, [this](QPointF) {
             // 十字线移动后，识别结果立即刷新
-            Q_UNUSED(p);
             if (m_enabled && !m_lastFrame.isNull()) process(m_lastFrame);
         });
     }
