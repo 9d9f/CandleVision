@@ -127,7 +127,7 @@ public:
     // 质心（暗目标或亮目标），rect 为搜索 ROI（空则全图）
     static QPointF detectCentroid(const QImage &img, bool darkTarget = true,
                                   const QRect &rect = QRect(),
-                                  double &outStrength = 0);
+                                  double &outStrength = nullptr);
 
     // 灰度化（内部使用，也提供给外部）
     static QImage toGray(const QImage &img);
